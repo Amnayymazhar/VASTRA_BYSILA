@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Domain models and Firestore fields used by the Vastra application.">
+    <title>Vastra Documentation | Data and models</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">The records behind the screens</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html" aria-current="page">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Data and models</span></div>
+        <p class="eyebrow">Domain reference</p>
+        <h1>The data Vastra understands</h1>
+        <p class="lead">Dart model classes define the values used by screens and repositories. Firestore mappers translate between those typed objects and document fields.</p>
+
+        <h2 id="product">Product</h2>
+        <p>A <code>Product</code> represents a garment available in the catalog. Its Firestore document ID is the product's app ID.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>name</code>, <code>category</code>, <code>audience</code>, <code>description</code></td><td>String</td><td>Catalog text used to display, group, and search products.</td></tr>
+              <tr><td><code>basePrice</code></td><td>Number</td><td>Per-unit estimate shown to the buyer.</td></tr>
+              <tr><td><code>silhouette</code></td><td>String enum</td><td>One of <code>tee</code>, <code>hoodie</code>, <code>jacket</code>, <code>tote</code>, <code>shirt</code>, or <code>cap</code>. The admin editor currently hides this field for new and existing products.</td></tr>
+              <tr><td><code>availableSizes</code></td><td>List of strings</td><td>Sizes currently offered for this product.</td></tr>
+              <tr><td><code>leadTimeDays</code></td><td>Integer</td><td>Used to calculate an estimated delivery date.</td></tr>
+              <tr><td><code>imageAsset</code></td><td>String</td><td>Main bundled asset path or Firebase Storage object path.</td></tr>
+              <tr><td><code>galleryAssets</code></td><td>List of strings</td><td>Optional gallery; when not empty, it takes precedence over the main image.</td></tr>
+              <tr><td><code>badge</code></td><td>String or null</td><td>Optional short catalog label.</td></tr>
+              <tr><td><code>rating</code>, <code>reviewCount</code></td><td>Number, integer</td><td>Rating display data; absent values default to zero in the mapper.</td></tr>
+              <tr><td><code>compareAtPrice</code></td><td>Number or null</td><td>Optional previous price for comparison.</td></tr>
+              <tr><td><code>createdAt</code></td><td>Timestamp or absent</td><td>Current app saves write it to order newest products and category imagery. Older documents and app versions may omit it.</td></tr>
+              <tr><td><code>isActive</code></td><td>Boolean</td><td>Controls catalog visibility and whether buyers can request it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>audience</code> and <code>silhouette</code> remain in product documents for compatibility with existing catalog and order data. The current admin editor assigns <code>Unisex</code> and <code>tee</code> to new products and preserves stored values when editing.</p>
+
+        <h2 id="category">Category</h2>
+        <p>A document in <code>categories/{categoryId}</code> contains a public catalog name and a creation timestamp. Signed-out users can read this non-sensitive metadata; only admins can create categories, and the current rules do not allow category updates or deletes. Category images are not stored in these documents: the buyer catalog derives each image from the newest active product in that category.</p>
+        <p>Buyer category lists merge these managed category documents with category names from active products, keeping older products visible. The admin product form uses managed categories for new products and retains an existing product's legacy category while editing.</p>
+
+        <h2 id="order">Order</h2>
+        <p>A <code>CustomOrder</code> captures a request received in the app or entered by the studio from another channel.</p>
+        <ul>
+          <li>Customer details: <code>customerId</code>, <code>customerName</code>, and <code>customerHandle</code>.</li>
+          <li>Delivery: optional <code>deliveryAddress</code> snapshot with recipient, phone, street, city, region, postal code, and country. New app orders require it; it stays on the order even when the buyer updates their saved address later.</li>
+          <li>Origin: <code>source</code> is <code>app</code> or <code>instagram</code>.</li>
+          <li>Garment request: optional <code>productId</code>, copied <code>productName</code>, <code>silhouette</code>, <code>size</code>, <code>quantity</code>, and <code>notes</code>.</li>
+          <li>Workflow: <code>status</code>, <code>createdAt</code>, and estimated <code>deliveryDate</code>.</li>
+          <li>Estimate: <code>cost</code> and <code>profitPercent</code>. The model derives <code>sellingPrice</code> and <code>profit</code>.</li>
+          <li>Images: optional product <code>imageAsset</code>, <code>referenceImagePath</code>, and <code>referenceImageLabel</code>.</li>
+        </ul>
+        <p>Order status values are <code>pending</code>, <code>inProgress</code>, <code>qualityCheck</code>, <code>delivered</code>, and <code>cancelled</code>. Delivered and cancelled are terminal for due-date calculations.</p>
+
+        <h2 id="user">User profile</h2>
+        <p><code>AppUser</code> contains the Firebase UID, name, email, role, and phone. The role is either <code>buyer</code> or <code>admin</code>; the <code>isAdmin</code> getter is a convenient check used by app navigation and admin actions. The Firestore profile may also have <code>preferences.storageProvider</code> (<code>firebase</code> or <code>supabase</code>), used to select image storage, and a private <code>savedDeliveryAddress</code> used to prefill the next checkout. Submitted app orders copy that address into their own delivery snapshot. Onboarding completion is different: it is stored locally on the device or browser, not in this profile.</p>
+
+        <h2 id="pricing">Pricing calculation</h2>
+        <p><code>calculateOrderPricing</code> treats <code>profitPercent</code> as a markup on cost:</p>
+        <pre><code>selling price = cost + (cost × profit percent ÷ 100)
+profit        = selling price − cost</code></pre>
+        <p>Negative cost or percentage values are clamped to zero by the helper. Screens still validate input ranges before saving.</p>
+
+        <h2 id="mapper">Firestore mapping</h2>
+        <p><code>productFromFirestore</code> and <code>orderFromFirestore</code> validate field types and enum strings. Invalid required data throws a <code>FormatException</code> instead of quietly becoming a partial model. The reverse mapper serializes enum values using their Dart names and converts dates to Firestore timestamps.</p>
+
+        <h2 id="rule-limits">Rule limits</h2>
+        <p>The Firestore rules also validate document shape, allowed fields, string lengths, list sizes, numerical ranges, user ownership, and order status. These checks are defined in <code>firestore.rules</code>; read them before changing the schema so the app model, mapper, and rules stay in agreement.</p>
+
+        <div class="page-footer"><a href="firebase-backend.html">Previous: Firebase backend</a><a href="buyer-experience.html">Next: Buyer experience</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#product">Product</a><a href="#order">Order</a><a href="#user">User</a><a href="#pricing">Pricing</a><a href="#mapper">Firestore mapping</a><a href="#rule-limits">Rule limits</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Three layers to keep aligned</p><p>Dart model, Firestore mapper, and Firebase rules should agree on field names, types, enum values, and validation.</p></section>
+        <section class="rail-card"><p class="rail-heading">Price meaning</p><p>Shown amounts are estimates. They do not record a payment or accounting transaction.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example</p><pre><code>cost: 60
+markup: 65%
+selling price: 99</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

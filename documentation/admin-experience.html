@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A guide to Vastra's admin dashboard, products, images, and order management.">
+    <title>Vastra Documentation | Admin experience</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Studio operations</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html" aria-current="page">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Admin experience</span></div>
+        <p class="eyebrow">Studio workflows</p>
+        <h1>Tools for running the studio</h1>
+        <p class="lead">The admin area manages the catalog and the fulfilment workflow. It requires a signed-in account whose Firestore profile has the admin role.</p>
+
+        <h2 id="access">Who can use admin screens</h2>
+        <p>The router redirects buyers away from <code>/admin</code> routes. Firebase rules independently check the user's role before allowing admin writes. The UI check improves the experience, but the backend rules are the actual data boundary.</p>
+        <div class="callout warning">
+          <p class="callout-title">Admin role is not self-service</p>
+          <p>New accounts are created as buyers. A trusted Firebase project owner provisions an admin role through the Console; the client does not expose a role-change action.</p>
+        </div>
+
+        <h2 id="dashboard">Dashboard</h2>
+        <p>The dashboard derives totals, order counts, and upcoming deliveries from the orders returned by Firestore. These are operational estimates based on order-entered cost and markup values, not accounting ledger figures.</p>
+        <ul>
+          <li>Cancelled orders are excluded from requested value and cost totals.</li>
+          <li>Pending orders have a separate count; in-progress and quality-check orders share a count.</li>
+          <li>Delivered orders are counted separately.</li>
+          <li>Non-terminal orders due within the next seven days appear in the due section.</li>
+        </ul>
+
+        <h2 id="products">Product management</h2>
+        <p>The product page loads active and inactive products, provides search/category filters, and opens an editor for new or existing items. Admins can add category names to the Firestore <code>categories</code> collection. Names are trimmed, limited to 1–60 characters, and duplicate names are treated case-insensitively. Categories are public catalog metadata; the current UI supports creating them, not editing or deleting them.</p>
+        <p>The product editor's category dropdown uses admin-created categories for new products. When editing an older product whose category is not in that list, its existing category remains selectable. The editor no longer asks for Audience or Garment Type: those legacy product fields remain in the stored model, new products use <code>Unisex</code> and <code>tee</code> defaults, and existing values are preserved on edit. Saving a product also ensures its category exists in Firestore. The editor validates required text, sizes, lead time, and price bounds before saving to the <code>products</code> collection.</p>
+        <p>Product images are selected from the device and uploaded to Cloud Storage. The returned object path is saved as <code>imageAsset</code>. Replacing or removing an existing Storage-backed image triggers cleanup of the prior file; if a new upload succeeds but the product save fails, the page attempts to remove the unused upload.</p>
+
+        <h2 id="order-intake">Manual order intake</h2>
+        <p>The admin order form records requests received outside the app, currently labelled as Instagram-originated. It collects customer details, notes, garment silhouette, cost, markup, estimated delivery date, and an optional reference image.</p>
+        <p>The optional reference is uploaded under the admin's user ID. If creating the Firestore order fails after upload, the form attempts to delete the file and reports if cleanup also fails.</p>
+
+        <h2 id="order-management">Order management</h2>
+        <p>The orders screen supports search and status filtering. The detail screen shows the delivery address saved with an app order and lets an admin edit cost, profit percentage, status, and delivery date. The repository applies status changes transactionally when using its dedicated status update method; standard order edits validate values and refresh the relevant order providers.</p>
+        <p>The Firestore rules restrict admin order updates to status, delivery date, cost, and profit percentage. This keeps immutable customer request and delivery details from being changed during ordinary fulfilment updates.</p>
+
+        <h2 id="estimates">Understand the figures</h2>
+        <p>Price and profit are estimates derived from values entered by an admin. They do not indicate that a buyer has paid. There is no integrated payment service or settlement record.</p>
+        <pre><code>sellingPrice = cost + (cost × profitPercent / 100)
+profit = sellingPrice − cost</code></pre>
+
+        <h2 id="limitations">Operational limitations</h2>
+        <ul>
+          <li>Order and product collection reads are currently unpaginated.</li>
+          <li>Dashboard analytics are calculated in the client from loaded orders.</li>
+          <li>Image cleanup is best-effort; a failed deletion is surfaced, but there is no scheduled orphan-file cleanup.</li>
+          <li>Admin access depends on correctly configured and deployed Firestore and Storage rules.</li>
+        </ul>
+
+        <div class="page-footer"><a href="buyer-experience.html">Previous: Buyer experience</a><a href="navigation.html">Next: Navigation</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#access">Access</a><a href="#dashboard">Dashboard</a><a href="#products">Products</a><a href="#order-intake">Order intake</a><a href="#order-management">Order management</a><a href="#estimates">Estimates</a><a href="#limitations">Limitations</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Authorization</p><p>Router redirects protect the screen flow. Firebase rules protect the data.</p></section>
+        <section class="rail-card"><p class="rail-heading">Data source</p><p>The dashboard summarizes Firestore order documents. It is not a separate accounting system.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example update</p><pre><code>status: qualityCheck
+deliveryDate: timestamp</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

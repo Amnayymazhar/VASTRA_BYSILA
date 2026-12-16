@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Common local setup and Firebase troubleshooting steps for Vastra.">
+    <title>Vastra Documentation | Troubleshooting</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Diagnose the cause before changing configuration</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Troubleshooting</span></div>
+        <p class="eyebrow">Common problems</p>
+        <h1>Find the right layer first</h1>
+        <p class="lead">A visible problem can begin in the toolchain, router, provider, repository, or Firebase rules. Check the first useful error before changing app behavior.</p>
+
+        <h2 id="toolchain">Flutter command is not found</h2>
+        <p>Install the Flutter SDK and add its <code>bin</code> directory to the system PATH, then open a new terminal. Confirm installation with:</p>
+        <pre><code>flutter --version
+flutter doctor</code></pre>
+        <p>If Flutter is not on PATH, the project's source code may still be open in an editor, but commands such as <code>flutter run</code> will not work in that terminal.</p>
+
+        <h2 id="dependency">Package resolution fails</h2>
+        <p>Run <code>flutter pub get</code> from the repository root. Check that the installed SDK satisfies the Dart constraint in <code>pubspec.yaml</code> and that the network can reach Pub.dev.</p>
+
+        <h2 id="firebase-init">Firebase initialization fails</h2>
+        <ul>
+          <li>Confirm that <code>lib/firebase_options.dart</code> and Android's Google Services config correspond to the intended project.</li>
+          <li>Verify the Android application ID matches the Firebase Android app registration.</li>
+          <li>After changing native Firebase configuration, rebuild or fully restart the app.</li>
+          <li>Do not print or paste private service-account credentials into client code or issue reports.</li>
+        </ul>
+
+        <h2 id="permission">Firebase reports permission denied</h2>
+        <p>Check which Firebase operation failed, the signed-in UID, the user's Firestore role, document ownership, and the deployed rules. Compare those facts with <code>firestore.rules</code> or <code>storage.rules</code>. A route being visible does not grant data access.</p>
+        <p>Do not weaken rules to make a screen appear to work. Reproduce the request in the Emulator Suite and change policy only when the intended access should permit it.</p>
+
+        <h2 id="categories">A signed-out visitor cannot load categories</h2>
+        <p>Category names are public catalog metadata, so the Firestore rule for <code>categories</code> must allow unauthenticated reads. Verify that the current <code>firestore.rules</code> are deployed to the same Firebase project used by the app. Category creation remains admin-only; do not make user profiles or orders public to fix a category query.</p>
+
+        <h2 id="image">Product image shows a fallback</h2>
+        <p><code>DemoImage</code> treats values beginning with <code>product-images/</code> or <code>order-references/</code> as Storage object paths. Other non-empty values are passed to <code>Image.asset</code> and must be packaged in the Flutter app.</p>
+        <ul>
+          <li>For Storage, save the object path, not a browser download URL.</li>
+          <li>Confirm the path exactly matches the object name in Storage.</li>
+          <li>Confirm the current user is allowed to read the object.</li>
+          <li>For bundled assets, confirm the file exists and the folder is listed under <code>flutter.assets</code> in <code>pubspec.yaml</code>.</li>
+        </ul>
+
+        <h2 id="catalog">Product does not appear in the buyer catalog</h2>
+        <p>Buyer catalog queries include only documents with <code>isActive: true</code>. Check the exact Firestore document, required fields, availability rules, and whether the product provider needs to refresh.</p>
+
+        <h2 id="request">A request asks the buyer to review the bag again</h2>
+        <p>Before writing an order, the app rereads current product records. If a product price, name, silhouette, lead time, image, available sizes, or active status changed, the app updates the bag and asks the buyer to confirm the new data rather than submitting a stale estimate.</p>
+
+        <h2 id="analyzer">A test or analyzer command fails</h2>
+        <p>Start with the first current diagnostic and confirm it refers to the current file contents. A previous terminal or editor error can remain visible after its cause is fixed. Rerun <code>flutter analyze</code> or the focused <code>flutter test</code> command before changing unrelated code.</p>
+
+        <h2 id="routing">User is redirected unexpectedly</h2>
+        <p>Check the auth controller's current <code>AsyncValue</code>, the profile's role field, and the requested route prefix. The app allows public auth pages while signed out, sends signed-out users from protected pages to login, and redirects buyers/admins away from the other role's route area.</p>
+
+        <div class="page-footer"><a href="release-readiness.html">Previous: Release readiness</a><a href="index.html">Back to overview</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#toolchain">Flutter</a><a href="#dependency">Packages</a><a href="#firebase-init">Initialization</a><a href="#permission">Permissions</a><a href="#categories">Categories</a><a href="#image">Images</a><a href="#catalog">Catalog</a><a href="#request">Order request</a><a href="#analyzer">Analyzer</a><a href="#routing">Redirects</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Debugging order</p><p>Read the exact error, identify the layer that raised it, then check its inputs and access rules.</p></section>
+        <section class="rail-card"><p class="rail-heading">Image example</p><pre><code>Storage path:
+product-images/UID/file.jpg
+
+Not a URL.</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

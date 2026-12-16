@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How the Vastra Flutter project is organized and how its layers connect.">
+    <title>Vastra Documentation | Project structure</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Where behavior lives</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html" aria-current="page">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Project structure</span></div>
+        <p class="eyebrow">Architecture</p>
+        <h1>How the project is organized</h1>
+        <p class="lead">The code is grouped by product area. Within those areas, presentation draws screens, application code coordinates state, and shared repositories describe access to data.</p>
+
+        <h2 id="layers">The request path</h2>
+        <div class="diagram" aria-label="Data and UI layers">
+          <span class="diagram-node">Page or widget</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Riverpod provider / controller</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Repository interface</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Firebase implementation</span>
+        </div>
+        <p>
+          A buyer screen does not need to know how Firestore is queried. It watches a provider. The
+          provider calls a repository. The Firebase repository turns records into app models, then
+          Riverpod publishes the result back to interested widgets.
+        </p>
+
+        <h2 id="directories">Main folders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Folder</th><th>Purpose</th><th>Examples</th></tr></thead>
+            <tbody>
+              <tr><td><code>lib/core/</code></td><td>Shared app setup, theme, routing, motion, and reusable UI.</td><td><code>app_theme.dart</code>, <code>app_responsive.dart</code>, <code>app_router.dart</code></td></tr>
+              <tr><td><code>lib/auth/</code></td><td>Sign-in and sign-up screens plus authentication state.</td><td><code>auth_controller.dart</code>, <code>login_page.dart</code></td></tr>
+              <tr><td><code>lib/public/</code></td><td>Buyer-facing catalog, cart, custom order, orders, favorites, and profile.</td><td><code>catalog/</code>, <code>cart/</code>, <code>product_detail/</code></td></tr>
+              <tr><td><code>lib/admin/</code></td><td>Studio dashboard, order management, product editor, and settings.</td><td><code>dashboard/</code>, <code>orders/</code>, <code>products/</code></td></tr>
+              <tr><td><code>lib/shared/</code></td><td>Domain models, repository contracts, shared providers, and calculations.</td><td><code>models/</code>, <code>repositories/</code>, <code>utils/pricing.dart</code></td></tr>
+              <tr><td><code>lib/firebase/</code></td><td>Firebase-backed implementations of the shared repository contracts.</td><td>Auth, Firestore, Storage</td></tr>
+              <tr><td><code>assets/images/</code></td><td>Images packaged with the app, used as editorial art or local test assets.</td><td>Banner and garment photographs</td></tr>
+              <tr><td><code>test/</code></td><td>Widget and unit tests, with isolated repository fixtures.</td><td>Responsive, navigation, mapper, and cart tests</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="feature-shape">Feature folders</h2>
+        <p>Many features use the same simple shape:</p>
+        <pre><code>feature/
+  application/   providers, state, and user actions
+  presentation/  pages and widgets</code></pre>
+        <p>Some small features have only one of these folders. The goal is to keep a screen's visual tree separate from the state and data it uses, without forcing every feature into unused abstractions.</p>
+
+        <h2 id="entry-points">Application entry points</h2>
+        <ul>
+          <li><code>lib/main.dart</code> initializes Flutter and Firebase, then creates the root provider scope.</li>
+          <li><code>lib/app.dart</code> builds <code>MaterialApp.router</code> with the shared theme and router.</li>
+          <li><code>lib/core/router/app_router.dart</code> defines the route tree and redirects users according to authentication and role.</li>
+          <li><code>lib/shared/providers/repository_providers.dart</code> connects repository interfaces to Firebase implementations.</li>
+        </ul>
+
+        <h2 id="dependency-direction">A useful dependency rule</h2>
+        <p>Presentation code can depend on application providers and shared models. Firebase-specific code belongs in <code>lib/firebase/</code>. The repository contracts in <code>lib/shared/repositories/</code> keep screens from constructing Firebase SDK objects directly.</p>
+        <div class="callout success">
+          <p class="callout-title">Why this helps</p>
+          <p>Tests can replace a repository provider with a small fixture. The screen still exercises its real UI and state flow, but does not need a live Firebase account.</p>
+        </div>
+
+        <div class="page-footer"><a href="run-and-build.html">Previous: Run and build</a><a href="ui-design.html">Next: How the UI is built</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#layers">Request path</a><a href="#directories">Folders</a><a href="#feature-shape">Feature shape</a><a href="#entry-points">Entry points</a><a href="#dependency-direction">Dependency direction</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Key idea</p><p>Pages describe what users see. Providers coordinate what they need. Repositories handle where data comes from.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example path</p><pre><code>Page
+  → Provider
+  → Repository
+  → Firestore</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

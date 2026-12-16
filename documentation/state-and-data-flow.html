@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Follow state and data through Riverpod, repositories, and buyer order flows in Vastra.">
+    <title>Vastra Documentation | State and data flow</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">From a tap to persisted data</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html" aria-current="page">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>State and data flow</span></div>
+        <p class="eyebrow">Application behavior</p>
+        <h1>How data moves through Vastra</h1>
+        <p class="lead">Riverpod is the bridge between a widget and the data it needs. It stores some temporary state, loads asynchronous records, and calls repositories for backend work.</p>
+
+        <h2 id="provider-types">The state tools</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tool</th><th>Used for</th><th>Examples</th></tr></thead>
+            <tbody>
+              <tr><td><code>FutureProvider</code></td><td>Loading a result that completes asynchronously.</td><td>Catalog products, a user's orders, one order detail.</td></tr>
+              <tr><td><code>Provider</code></td><td>Deriving values from other providers without owning mutable state.</td><td>Filtered products and dashboard summary.</td></tr>
+              <tr><td><code>StateProvider</code></td><td>Small user-controlled values.</td><td>Catalog query, category selection, admin status filter.</td></tr>
+              <tr><td><code>Notifier</code> or <code>StateNotifier</code></td><td>State that changes through named actions.</td><td>Shopping bag, session favorites, authentication controller.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Widgets use <code>ref.watch</code> when they need to rebuild after a value changes and <code>ref.read</code> when they are triggering an action or making a one-time request.</p>
+
+        <h2 id="async-state">Loading, success, and failure</h2>
+        <p>Asynchronous providers expose an <code>AsyncValue</code>, which gives screens separate loading, error, and data states. A screen can show skeleton placeholders while waiting, explain a failure and offer a retry, or render the loaded content.</p>
+        <pre><code>provider.when(
+  loading: () =&gt; loadingPlaceholder,
+  error: (error, stackTrace) =&gt; errorMessage,
+  data: (value) =&gt; contentFor(value),
+)</code></pre>
+        <p>Errors should remain visible to the user or caller. The application maps common Firebase Authentication errors to human-readable messages in <code>authErrorMessage</code>.</p>
+
+        <h2 id="cart-state">The bag is session state</h2>
+        <p><code>CartController</code> keeps a list of <code>CartItem</code> values in memory. An item is identified by both product ID and size, so one product in two sizes occupies two separate lines. Adding an existing product-size pair increases its quantity, capped at 99.</p>
+        <p>Favorites are a <code>Set&lt;String&gt;</code> of product IDs. Both favorites and the bag are cleared on sign-out and are not persisted between app launches.</p>
+
+        <h2 id="bag-submit">What happens when the bag is submitted</h2>
+        <ol class="steps">
+          <li>The cart page checks that the buyer is signed in and prevents duplicate submissions while a request is in progress.</li>
+          <li>It fetches each current product record from the repository instead of trusting an old copy held by the cart.</li>
+          <li>It rejects products that disappeared, became inactive, or no longer offer the selected size. If catalog details changed, the bag is updated and the buyer is asked to review it.</li>
+          <li>For valid items, it creates pending app-originated order records with one shared creation time, an estimated delivery date, and estimated pricing values.</li>
+          <li>The repository writes the records as one Firestore batch. On success, the bag is cleared and the buyer's order provider is refreshed.</li>
+        </ol>
+        <div class="callout warning">
+          <p class="callout-title">This is not payment processing</p>
+          <p>The code submits requests and shows that no payment was collected. The studio still needs to confirm the final price and details.</p>
+        </div>
+
+        <h2 id="custom-submit">What happens with a custom request</h2>
+        <p>The custom-order form validates the selected size, quantity, and notes, then reads the latest product again. It can upload an optional reference image before creating the Firestore order. If order creation fails after the upload, the page attempts to remove that newly uploaded reference and reports a cleanup failure rather than hiding it.</p>
+
+        <h2 id="cache-refresh">Refreshing data</h2>
+        <p>After mutations, pages invalidate the relevant provider so Riverpod reloads data from its repository. Examples include refreshing the buyer's orders after submitting a request and refreshing both admin and catalog product lists after editing a product.</p>
+
+        <div class="page-footer"><a href="ui-design.html">Previous: How the UI is built</a><a href="firebase-backend.html">Next: Firebase backend</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#provider-types">Provider types</a><a href="#async-state">Async state</a><a href="#cart-state">Bag state</a><a href="#bag-submit">Bag submission</a><a href="#custom-submit">Custom request</a><a href="#cache-refresh">Refreshing data</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Data path</p><p>Widget action → controller/provider → repository interface → Firebase implementation → Firestore or Storage.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example action</p><pre><code>cart.addProduct(
+  product: jacket,
+  size: 'M',
+  quantity: 1,
+);</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

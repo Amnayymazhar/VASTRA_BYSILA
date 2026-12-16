@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Vastra's route map, navigation shells, and authentication redirects.">
+    <title>Vastra Documentation | Navigation</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">GoRouter route map</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html" aria-current="page">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Navigation</span></div>
+        <p class="eyebrow">Routes and access flow</p>
+        <h1>How screens connect</h1>
+        <p class="lead">GoRouter maps URL-like paths to Flutter pages. Its redirect logic uses authentication state and the user's role to send people to the correct part of the app.</p>
+
+        <h2 id="entry-routes">Entry routes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Path</th><th>Screen</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>/splash</code></td><td>Splash</td><td>Initial route and transition point.</td></tr>
+              <tr><td><code>/onboarding</code></td><td>Onboarding</td><td>Shown on first launch until completion or skip is saved locally on the device or browser.</td></tr>
+              <tr><td><code>/login</code></td><td>Login</td><td>Email/password sign-in.</td></tr>
+              <tr><td><code>/signup</code></td><td>Sign up</td><td>Creates a buyer account.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="buyer-routes">Buyer routes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Path</th><th>Screen</th></tr></thead>
+            <tbody>
+              <tr><td><code>/buyer/catalog</code></td><td>Main catalog and home content.</td></tr>
+              <tr><td><code>/buyer/explore</code></td><td>Search and category-filtered catalog.</td></tr>
+              <tr><td><code>/buyer/favorites</code></td><td>Session-saved products.</td></tr>
+              <tr><td><code>/buyer/bag</code></td><td>Current cart and request submission.</td></tr>
+              <tr><td><code>/buyer/catalog/{id}</code></td><td>Product detail; displayed outside the buyer navigation shell.</td></tr>
+              <tr><td><code>/buyer/order/{id}</code></td><td>Custom order form; optional size is passed as a query parameter.</td></tr>
+              <tr><td><code>/buyer/order-success/{orderId}</code></td><td>Request received confirmation.</td></tr>
+              <tr><td><code>/buyer/orders</code></td><td>Order history.</td></tr>
+              <tr><td><code>/buyer/orders/{orderId}</code></td><td>One order's status and details.</td></tr>
+              <tr><td><code>/buyer/profile</code></td><td>Profile and account actions.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="admin-routes">Admin routes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Path</th><th>Screen</th></tr></thead>
+            <tbody>
+              <tr><td><code>/admin/dashboard</code></td><td>Order-derived studio summary.</td></tr>
+              <tr><td><code>/admin/orders</code></td><td>Order list.</td></tr>
+              <tr><td><code>/admin/orders/{orderId}</code></td><td>Order detail and editable fulfilment fields.</td></tr>
+              <tr><td><code>/admin/order-form</code></td><td>Manual intake for an external order.</td></tr>
+              <tr><td><code>/admin/products</code></td><td>Catalog management.</td></tr>
+              <tr><td><code>/admin/settings</code></td><td>Admin settings.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="redirects">Authentication and role redirects</h2>
+        <ol class="steps">
+          <li>The initial route is splash. Once authentication is ready, splash checks the local onboarding preference: first launch opens onboarding; later launches go to the buyer catalog or admin dashboard according to the signed-in role.</li>
+          <li>Completing or skipping onboarding saves its completion locally and opens the buyer catalog. If the signed-in user is an admin, role routing sends them to the admin dashboard.</li>
+          <li>While authentication is loading or has an error, public auth routes remain available; protected locations redirect to splash on mobile. On web, buyer routes stay available to guests while protected admin routes redirect to login.</li>
+          <li>A signed-out user can stay on splash, onboarding, login, signup, or buyer routes. A signed-in user opening login or signup goes to their role's home area; mobile uses splash where needed, while web routes directly.</li>
+          <li>An admin opening a buyer path is redirected to the admin dashboard.</li>
+          <li>A buyer opening an admin path is redirected to the buyer catalog.</li>
+        </ol>
+        <p>The router listens for auth-controller changes so redirects can be reevaluated when sign-in state changes. Firebase rules still enforce data access separately.</p>
+
+        <h2 id="navigation-shells">Navigation shells</h2>
+        <p>Buyer and admin areas use separate stateful navigation shells. On phones, the buyer shell uses a floating bottom navigation bar. The admin bottom bar appears only on Dashboard, Orders, Products, and Settings; nested order details and the manual order form do not show it. On tablet and desktop layouts the admin shell uses a side navigation panel.</p>
+        <p>Stateful shells keep each branch's navigation stack when moving between tabs. Product detail is deliberately outside the buyer shell so the product view does not show the persistent bottom navigation over its content.</p>
+
+        <h2 id="transitions">Page transitions</h2>
+        <p>Most routes use a shared fade-and-small-slide transition. When the operating system requests reduced motion, the transition returns the page without the animation.</p>
+
+        <div class="page-footer"><a href="admin-experience.html">Previous: Admin experience</a><a href="testing.html">Next: Testing and checks</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#entry-routes">Entry routes</a><a href="#buyer-routes">Buyer routes</a><a href="#admin-routes">Admin routes</a><a href="#redirects">Redirects</a><a href="#navigation-shells">Navigation shells</a><a href="#transitions">Transitions</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Two access layers</p><p>The router controls where the user is sent. Firestore and Storage rules control what data the user can access.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example route</p><pre><code>/buyer/orders/ORDER_ID</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

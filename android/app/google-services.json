@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "747100132474",
+    "project_id": "vastra-f50e5",
+    "storage_bucket": "vastra-f50e5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:747100132474:android:4a5bf274f662c01a50d7c3",
+        "android_client_info": {
+          "package_name": "com.example.vastra_bysila"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBC3H2yFu-erPERo_hVDHbevYBAkos8geA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:747100132474:android:3a57b378b4b5862e50d7c3",
+        "android_client_info": {
+          "package_name": "com.vastrabysila.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBC3H2yFu-erPERo_hVDHbevYBAkos8geA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

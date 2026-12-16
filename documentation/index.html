@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A practical guide to the Vastra Flutter and Firebase application.">
+    <title>Vastra Documentation | Overview</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>Vastra documentation</span>
+      </a>
+      <span class="topbar-meta">Product, engineering, and operations handbook</span>
+    </header>
+
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html" aria-current="page">Overview</a>
+          <a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a>
+          <a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a>
+          <a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a>
+          <a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a>
+          <a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a>
+          <a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a>
+          <a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+
+      <main class="article">
+        <div class="breadcrumbs"><span>Documentation</span><span>/</span><span>Overview</span></div>
+        <p class="eyebrow">Project handbook</p>
+        <h1>Vastra, from screen to service</h1>
+        <p class="lead">
+          Vastra is a Flutter app for a made-to-order clothing studio. Buyers browse garments and send
+          order requests; studio admins manage products and fulfilment. Firebase stores the shared
+          records; images use Firebase Storage by default, with optional Supabase Storage support.
+        </p>
+
+        <div class="callout">
+          <p class="callout-title">The important product rule</p>
+          <p>
+            An order in Vastra is a request, not a paid checkout or confirmed sale. The studio confirms
+            the final details outside this flow. Prices and delivery dates are estimates.
+          </p>
+        </div>
+
+        <h2 id="start-here">Start here</h2>
+        <p>
+          If you are new to the repository, follow these pages in order. Each topic explains the
+          simple version first, then points to the exact code that implements it.
+        </p>
+        <ol class="steps">
+          <li><a href="getting-started.html"><strong>Prepare the environment.</strong></a> Install Flutter, connect Firebase configuration, and fetch packages.</li>
+          <li><a href="run-and-build.html"><strong>Run the app.</strong></a> Start an Android emulator or device, run the app, and build an APK.</li>
+          <li><a href="project-structure.html"><strong>Understand the layers.</strong></a> Trace a screen through providers and repositories to Firebase.</li>
+          <li><a href="state-and-data-flow.html"><strong>Follow the data.</strong></a> See what happens when a buyer searches, adds to the bag, or submits a request.</li>
+          <li><a href="firebase-backend.html"><strong>Review Firebase.</strong></a> Understand authentication, Firestore, Storage, and their rules.</li>
+        </ol>
+
+        <h2 id="what-it-does">What the app does</h2>
+        <div class="card-grid">
+          <section class="card">
+            <h3>For buyers</h3>
+            <p>See onboarding on first launch, then browse the guest-friendly catalog, search and filter, save session favorites, build a bag, send a custom request, and track order status.</p>
+          </section>
+          <section class="card">
+            <h3>For studio admins</h3>
+            <p>Maintain products and images, enter orders received outside the app, update fulfilment status and estimates, and review order-derived dashboard figures.</p>
+          </section>
+          <section class="card">
+            <h3>For the application</h3>
+            <p>Flutter draws the interface. Riverpod holds app state. GoRouter handles navigation and role-based redirects. Repository interfaces separate screens from Firebase.</p>
+          </section>
+          <section class="card">
+            <h3>For Firebase</h3>
+            <p>Authentication identifies users. Firestore stores profiles, categories, products, and orders. Cloud Storage is the default for product and reference images.</p>
+          </section>
+        </div>
+
+        <h2 id="quick-map">Quick map</h2>
+        <div class="diagram" aria-label="Application flow">
+          <span class="diagram-node">Flutter screen</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Riverpod provider</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Repository</span><span class="diagram-arrow" aria-hidden="true">→</span>
+          <span class="diagram-node">Firebase</span>
+        </div>
+        <p>
+          A screen asks for data through a provider. The provider calls a repository contract. The
+          Firebase implementation reads or writes data, and the result flows back to the screen.
+          Read <a href="project-structure.html">Project structure</a> for the longer explanation.
+        </p>
+
+        <h2 id="project-status">Scope and status</h2>
+        <p>
+          Firebase is configured for Android and web. Cart and favorites live in memory and
+          do not survive an app restart. There is no payment processing, inventory reservation,
+          push notification service, or trusted server workflow in this version.
+        </p>
+        <p>
+          First-run onboarding completion is saved locally on the device or browser. The buyer home
+          uses a dedicated hero banner, shows categories beneath it, and labels the newest active
+          products as “Trending Now”; it does not calculate popularity from order counts.
+        </p>
+        <p>
+          The repository contains Firebase rules and indexes, but their presence does not prove they
+          have been tested or deployed to the intended project. Before release, test the rules with
+          the Firebase Emulator Suite and verify the target project deliberately. See
+          <a href="release-readiness.html">Release readiness</a>.
+        </p>
+
+        <div class="page-footer">
+          <span>Vastra project handbook</span>
+          <a href="getting-started.html">Next: Getting started</a>
+        </div>
+      </main>
+
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card">
+          <p class="rail-heading">On this page</p>
+          <nav class="rail-links">
+            <a href="#start-here">Start here</a>
+            <a href="#what-it-does">What the app does</a>
+            <a href="#quick-map">Quick map</a>
+            <a href="#project-status">Scope and status</a>
+          </nav>
+        </section>
+        <section class="rail-card">
+          <p class="rail-heading">The simplest model</p>
+          <p>A buyer asks for work. The studio reviews the request, updates its status, and confirms the details.</p>
+        </section>
+        <section class="rail-card">
+          <p class="rail-heading">Example request</p>
+          <pre><code>source: app
+status: pending
+payment: not collected</code></pre>
+        </section>
+        <section class="rail-card">
+          <p class="rail-heading">Source of truth</p>
+          <p>The implementation and Firebase rules define current behavior. This guide describes that code, not future plans.</p>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

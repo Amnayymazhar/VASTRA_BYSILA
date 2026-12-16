@@ -1,0 +1,36 @@
+﻿00:00 +0: loading C:/Users/Muhammad Zain/Documents/vastra_bysila/test/product_detail_responsive_test.dart
+00:00 +0: ProductDetailPage responsive layout large text
+FlutterError
+   A RenderFlex overflowed by 108 pixels on the right.
+
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: null
+  Actual: FlutterError:<A RenderFlex overflowed by 108 pixels on the right.>
+overflow at rest
+
+When the exception was thrown, this was the stack:
+#4      pumpDetailPage (file:///C:/Users/Muhammad%20Zain/Documents/vastra_bysila/test/product_detail_responsive_test.dart:42:3)
+<asynchronous suspension>
+#5      main.<anonymous closure>.<anonymous closure> (file:///C:/Users/Muhammad%20Zain/Documents/vastra_bysila/test/product_detail_responsive_test.dart:79:9)
+<asynchronous suspension>
+#6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///C:/Users/Muhammad%20Zain/Documents/vastra_bysila/test/product_detail_responsive_test.dart line 42
+The test description was:
+  large text
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +0 -1: ProductDetailPage responsive layout large text [E]
+  Test failed. See exception logs above.
+  The test description was: large text
+  
+00:04 +0 -1: Some tests failed.
+
+Failing tests:
+  C:/Users/Muhammad Zain/Documents/vastra_bysila/test/product_detail_responsive_test.dart: ProductDetailPage responsive layout large text

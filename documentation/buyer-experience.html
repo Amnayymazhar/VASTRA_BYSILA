@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A guide to the buyer catalog, bag, custom requests, and order tracking in Vastra.">
+    <title>Vastra Documentation | Buyer experience</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">The customer journey</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html" aria-current="page">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Buyer experience</span></div>
+        <p class="eyebrow">Buyer workflows</p>
+        <h1>From browsing to a studio request</h1>
+        <p class="lead">Buyers can discover available garments, ask for a made-to-order piece, and follow its status. The app deliberately treats submission as a request rather than a purchase.</p>
+
+        <h2 id="first-visit">First visit and home screen</h2>
+        <p>On first launch, the app shows onboarding. Completing or skipping it saves a local preference on that device or browser; later launches go straight to the appropriate home area. A signed-out visitor can browse the buyer catalog without creating an account.</p>
+        <p>The buyer home is arranged in this order: search, the home-only hero banner, a category strip, “Trending Now,” then product rows grouped by category. The gap below search is intentional; the banner artwork is not used as the splash or onboarding artwork.</p>
+        <p>“Trending Now” currently means the four newest active products, ordered by product creation time—not most ordered or most popular. Category names combine admin-created Firestore categories with categories on active products so older catalog items remain discoverable. Only categories with active products appear on the home screen; each category thumbnail uses that category's newest active product image.</p>
+
+        <h2 id="discover">Discover a garment</h2>
+        <ol class="steps">
+          <li>The catalog loads active products from Firestore through <code>catalogProductsProvider</code>.</li>
+          <li>The home page shows the newest active products, then category-specific product rows using the same latest-product ordering.</li>
+          <li>Buyers can search by product name or category and filter by category.</li>
+          <li>A product card opens its detail page. The detail page shows its image gallery, description, sizes, price estimate, lead time, and related products.</li>
+          <li>A buyer may save a product to favorites. Favorites are held in memory for the current app session.</li>
+        </ol>
+        <p>Inactive products are hidden from the buyer catalog and cannot be submitted as new buyer requests. Admin product tools can still list inactive records.</p>
+
+        <h2 id="bag">Build a bag</h2>
+        <p>On the product detail page, the buyer selects a size and quantity, then adds the product to the bag. Each distinct product-and-size pair is a separate line. Quantities in the bag are limited to 99 for that line.</p>
+        <p>The bag displays an estimated total. Submitting the bag rechecks the current catalog records so an old price, size, or inactive product is not silently treated as current. Checkout asks for a delivery address, pre-fills the last one saved to the signed-in profile, and saves the address for the next order.</p>
+
+        <h2 id="custom-request">Send a custom request</h2>
+        <p>The custom request page is used for specifying garment details that need a note. The current form requires:</p>
+        <ul>
+          <li>An authenticated buyer account.</li>
+          <li>A product that still exists, is active, and offers the selected size.</li>
+          <li>A quantity no greater than 100.</li>
+          <li>At least six characters of notes, to describe what should be made or printed.</li>
+          <li>A delivery address. Checkout prefills the saved address when available and stores the submitted address on the buyer profile for later orders.</li>
+          <li>An optional reference image selected from the device.</li>
+        </ul>
+        <p>Before writing the request, the page reads the product again. If its name, price, garment type, lead time, or sizes changed since the page loaded, the buyer is asked to return and review the new estimate.</p>
+
+        <h2 id="request-record">What the request contains</h2>
+        <p>A submitted request starts with status <code>pending</code> and source <code>app</code>. It copies the product name, silhouette, image path, size, quantity, customer details, and delivery address into the order. The estimated delivery date is calculated from the product lead time.</p>
+        <div class="callout warning">
+          <p class="callout-title">No payment is taken</p>
+          <p>The success page confirms receipt only. The studio needs to confirm the final price, details, and payment arrangements outside this order submission flow.</p>
+        </div>
+
+        <h2 id="track">Track an order</h2>
+        <p>The order list loads records for the signed-in buyer. An order detail page shows the current status, requested garment, size, quantity, estimate, and a production timeline. Pull-to-refresh invalidates the provider and fetches the latest record.</p>
+        <p>The displayed timeline includes pending, in progress, quality check, and delivered. A cancelled order is a valid status but is not a production milestone in that timeline.</p>
+
+        <h2 id="profile">Profile and help</h2>
+        <p>The profile screen displays account details and provides actions for editing the name and phone number, requesting a password reset, reading order help, and viewing the current in-app privacy summary. The summary is not a substitute for an approved legal privacy notice.</p>
+
+        <h2 id="session-state">What does not persist</h2>
+        <p>The bag and saved pieces are app-memory state, not Firestore records. They clear on sign-out and app restart. Order requests, once accepted by Firestore, are stored in the user's order history.</p>
+
+        <div class="page-footer"><a href="data-models.html">Previous: Data and models</a><a href="admin-experience.html">Next: Admin experience</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#first-visit">First visit</a><a href="#discover">Discover</a><a href="#bag">Bag</a><a href="#custom-request">Custom request</a><a href="#request-record">Request record</a><a href="#track">Tracking</a><a href="#profile">Profile</a><a href="#session-state">Session state</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Buyer promise</p><p>Vastra sends a request to the studio. It does not charge a payment method or confirm a sale.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example lifecycle</p><pre><code>pending
+  → in progress
+  → quality check
+  → delivered</code></pre></section>
+        <section class="rail-card"><p class="rail-heading">Related detail</p><p><a href="state-and-data-flow.html">See the full request data flow</a></p></section>
+      </aside>
+    </div>
+  </body>
+</html>

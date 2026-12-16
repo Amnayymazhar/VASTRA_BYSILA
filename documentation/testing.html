@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How to run Vastra tests and what the current test suite covers.">
+    <title>Vastra Documentation | Testing and checks</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Confidence through focused checks</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html" aria-current="page">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Testing and checks</span></div>
+        <p class="eyebrow">Quality workflow</p>
+        <h1>Tests, analysis, and what they cover</h1>
+        <p class="lead">Use targeted tests while changing a feature, then run broader checks before merging or releasing. Test fixtures replace repositories; they do not prove live Firebase rules are correct.</p>
+
+        <h2 id="commands">Common commands</h2>
+        <pre><code># Static analysis
+flutter analyze
+
+# One focused test
+flutter test test/cart_controller_test.dart
+
+# Entire Dart test suite
+flutter test</code></pre>
+
+        <h2 id="coverage-map">Test file map</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Test file</th><th>Main purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>cart_controller_test.dart</code></td><td>Cart line identity, quantity updates, removal, and state reset.</td></tr>
+              <tr><td><code>firebase_firestore_mappers_test.dart</code></td><td>Model conversion, Firestore field validation, enums, and timestamps.</td></tr>
+              <tr><td><code>product_detail_responsive_test.dart</code></td><td>Product detail layout at phone, narrow, landscape, large-text, and tablet sizes.</td></tr>
+              <tr><td><code>admin_responsive_test.dart</code></td><td>Admin screens across compact and wide layouts.</td></tr>
+              <tr><td><code>admin_shell_navigation_test.dart</code></td><td>Admin shell navigation and selected branches.</td></tr>
+              <tr><td><code>admin_product_category_test.dart</code></td><td>Admin category dropdown options and removal of audience and garment-type controls.</td></tr>
+              <tr><td><code>auth_navigation_test.dart</code></td><td>First-run onboarding, authentication, and role-based routing.</td></tr>
+              <tr><td><code>catalog_controller_test.dart</code></td><td>Catalog category merging, product ordering, and latest-product home selection.</td></tr>
+              <tr><td><code>catalog_home_sections_test.dart</code></td><td>Buyer home ordering, latest category imagery, and search-to-banner spacing.</td></tr>
+              <tr><td><code>catalog_banner_responsive_test.dart</code></td><td>Hero banner layout across screen sizes.</td></tr>
+              <tr><td><code>pull_to_refresh_test.dart</code></td><td>Refresh behavior for asynchronous pages.</td></tr>
+              <tr><td><code>storage_repository_selection_test.dart</code></td><td>Storage backend selection and configuration behavior.</td></tr>
+              <tr><td><code>widget_test.dart</code></td><td>General widget-level application checks.</td></tr>
+              <tr><td><code>probe_auth_test.dart</code></td><td>Authentication behavior probes used during development.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Shared fake repositories and user/product fixtures live in <code>test/support/</code>. Tests should use those overrides rather than a live Firebase project unless the test is explicitly designed as an integration test.</p>
+
+        <h2 id="rules-tests">Firebase rules need their own tests</h2>
+        <p>Widget tests can verify that the UI behaves correctly with mock data. They cannot prove that Firestore or Storage denies unauthorized operations. Add Emulator Suite tests for unauthenticated users, buyers, admins, invalid document shapes, role escalation attempts, order ownership, product constraints, Storage paths, content types, and size limits.</p>
+
+        <h2 id="diagnostics">Keep diagnostics current</h2>
+        <p>Analyzer and test errors describe the working tree and toolchain at the time they are run; they are not permanent project facts. Use the current <code>flutter analyze</code> or <code>flutter test</code> output to identify a failure rather than relying on a copied diagnostic from an earlier run.</p>
+
+        <h2 id="manual-flows">Manual device checks</h2>
+        <ul>
+          <li>Complete or skip onboarding, relaunch the app, and verify that the local first-run preference is respected.</li>
+          <li>Create a buyer account, sign out, sign back in, and verify password-reset behavior.</li>
+          <li>As an admin, create and edit a product, upload an image, deactivate it, and verify buyer visibility.</li>
+          <li>Submit a bag and a custom request; confirm orders are pending and no payment is taken.</li>
+          <li>Update an order's status and delivery date, then verify the buyer sees refreshed data.</li>
+          <li>Check image access for owners and admins and denied access for unrelated accounts.</li>
+          <li>Repeat key screens with large text, narrow widths, keyboard open, and reduced motion enabled.</li>
+        </ul>
+
+        <div class="page-footer"><a href="navigation.html">Previous: Navigation</a><a href="release-readiness.html">Next: Release readiness</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#commands">Commands</a><a href="#coverage-map">Test map</a><a href="#rules-tests">Rules tests</a><a href="#diagnostics">Diagnostics</a><a href="#manual-flows">Manual checks</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Keep the boundary clear</p><p>Mock-backed widget tests check app behavior. Emulator tests check Firebase authorization.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example command</p><pre><code>flutter test
+  test/cart_controller_test.dart</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

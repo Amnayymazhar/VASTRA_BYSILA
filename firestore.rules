@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Assumed data model (document IDs are not duplicated in the documents):
+    //
+    // users/{uid} — required: uid (string, immutable, equals document ID),
+    // name (string, 1-100 chars), email (string, 3-254 chars, Auth email),
+    // role (buyer|admin), phone (string, 0-32 chars); optional
+    // savedDeliveryAddress (validated map). Contains PII; only its owner can
+    // read it. Clients may create buyers but cannot change roles.
+    //
+    // categories/{categoryId} — name (string, 1-60) and createdAt (timestamp).
+    // Names are public catalog metadata; only admins may create category docs.
+    //
+    // products/{productId} — all fields required: name (string, 1-120),
+    // category (string, 1-60), audience (string, 1-32), description (string,
+    // <=4000), basePrice (number, >0 and <=1,000,000), silhouette (one of the
+    // garment enum values), availableSizes (1-16 allowed size strings),
+    // leadTimeDays (integer, 1-365), imageAsset (string, <=1000),
+    // galleryAssets (list, <=16 strings and <=8000 joined chars), badge
+    // (null or string, 1-60), rating (number, 0-5), reviewCount (integer,
+    // 0-10,000,000), compareAtPrice (null or number, 0-1,000,000), isActive
+    // (boolean), createdAt (optional timestamp; written by current clients).
+    // Only admins may write them; anyone may read active products, while admins
+    // may also read inactive products.
+    //
+    // orders/{orderId} — core fields required; strings are length-limited,
+    // source is app|instagram, productId/imageAsset/referenceImagePath/
+    // referenceImageLabel may be null, deliveryAddress is a validated map for
+    // app orders and null/absent for Instagram orders, silhouette/status are
+    // enums, quantity is an integer (1-100), createdAt/deliveryDate are
+    // timestamps, cost is a number (0-60,000,000), profitPercent is a number
+    // (0-1000). Buyers may create only their own pending app orders, validated
+    // against an active product; admins may create Instagram orders. Only
+    // admins may update or delete orders. Buyers may read only their own orders.
+    //
+    // Admin role changes are bootstrapped through the trusted Firebase
+    // Console, never through client writes.
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validString(value, minLength, maxLength) {
+      return value is string
+        && value.size() >= minLength
+        && value.size() <= maxLength;
+    }
+
+    function uidUnchanged() {
+      return isAuthenticated() && request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == resource.data.uid;
+    }
+
+    function isRecent(time) {
+      return time is timestamp
+        && time <= request.time
+        && time >= request.time - duration.value(1, 'd');
+    }
+
+    function isValidDeliveryAddress(address) {
+      return address is map
+        && address.keys().hasAll([
+          'recipientName', 'phone', 'addressLine1', 'addressLine2',
+          'city', 'state', 'postalCode', 'country'
+        ])
+        && address.keys().hasOnly([
+          'recipientName', 'phone', 'addressLine1', 'addressLine2',
+          'city', 'state', 'postalCode', 'country'
+        ])
+        && validString(address.recipientName, 1, 100)
+        && validString(address.phone, 1, 32)
+        && validString(address.addressLine1, 1, 200)
+        && validString(address.addressLine2, 0, 200)
+        && validString(address.city, 1, 100)
+        && validString(address.state, 1, 100)
+        && validString(address.postalCode, 1, 32)
+        && validString(address.country, 1, 100);
+    }
+
+    function isValidUser(data, userId) {
+      return hasRequiredFields(data, ['uid', 'name', 'email', 'role', 'phone'])
+        && hasOnlyAllowedFields(data, [
+          'uid', 'name', 'email', 'role', 'phone', 'preferences',
+          'savedDeliveryAddress'
+        ])
+        && data.uid == userId
+        && validString(data.name, 1, 100)
+        && validString(data.email, 3, 254)
+        && data.email.matches('^[^@ ]+@[^@ ]+\\.[^@ ]+$')
+        && data.role in ['buyer', 'admin']
+        && validString(data.phone, 0, 32)
+        && (!('savedDeliveryAddress' in data)
+          || data.savedDeliveryAddress == null
+          || isValidDeliveryAddress(data.savedDeliveryAddress))
+        && (!('preferences' in data)
+          || (data.preferences is map
+            && data.preferences.keys().hasOnly(['storageProvider'])
+            && data.preferences.keys().hasAll(['storageProvider'])
+            && data.preferences.storageProvider in ['firebase', 'supabase']));
+    }
+
+    function isValidProduct(data) {
+      return hasRequiredFields(data, [
+          'name', 'category', 'audience', 'description', 'basePrice',
+          'silhouette', 'availableSizes', 'leadTimeDays', 'imageAsset',
+          'galleryAssets', 'badge', 'rating', 'reviewCount',
+          'compareAtPrice', 'isActive'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'name', 'category', 'audience', 'description', 'basePrice',
+          'silhouette', 'availableSizes', 'leadTimeDays', 'imageAsset',
+          'galleryAssets', 'badge', 'rating', 'reviewCount',
+          'compareAtPrice', 'isActive', 'createdAt'
+        ])
+        && validString(data.name, 1, 120)
+        && validString(data.category, 1, 60)
+        && validString(data.audience, 1, 32)
+        && validString(data.description, 0, 4000)
+        && data.basePrice is number
+        && data.basePrice > 0
+        && data.basePrice <= 1000000
+        && data.silhouette in ['tee', 'hoodie', 'jacket', 'tote', 'shirt', 'cap']
+        && data.availableSizes is list
+        && data.availableSizes.size() > 0
+        && data.availableSizes.size() <= 16
+        && data.availableSizes.hasOnly([
+          'XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size'
+        ])
+        && data.leadTimeDays is int
+        && data.leadTimeDays >= 1
+        && data.leadTimeDays <= 365
+        && validString(data.imageAsset, 0, 1000)
+        && data.galleryAssets is list
+        && data.galleryAssets.size() <= 16
+        && data.galleryAssets.join('|').size() <= 8000
+        && (data.badge == null || validString(data.badge, 1, 60))
+        && data.rating is number
+        && data.rating >= 0
+        && data.rating <= 5
+        && data.reviewCount is int
+        && data.reviewCount >= 0
+        && data.reviewCount <= 10000000
+        && (data.compareAtPrice == null
+          || (data.compareAtPrice is number
+            && data.compareAtPrice >= 0
+            && data.compareAtPrice <= 1000000))
+        && (!('createdAt' in data)
+          || (data.createdAt is timestamp
+            && data.createdAt <= request.time))
+        && data.isActive is bool;
+    }
+
+    function isValidCategory(data) {
+      return hasRequiredFields(data, ['name', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['name', 'createdAt'])
+        && validString(data.name, 1, 60)
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time;
+    }
+
+    function validReferencePath(path) {
+      return path == null
+        || (path is string
+          && path.size() <= 512
+          && path.matches(
+            '^(supabase:)?order-references/[^/]{1,128}/[^/]{1,200}$'
+          ));
+    }
+
+    function isValidOrder(data) {
+      return hasRequiredFields(data, [
+          'customerId', 'customerName', 'customerHandle', 'source',
+          'productId', 'productName', 'silhouette', 'size', 'quantity',
+          'notes', 'status', 'createdAt', 'deliveryDate', 'cost',
+          'profitPercent', 'imageAsset', 'referenceImagePath',
+          'referenceImageLabel'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'customerId', 'customerName', 'customerHandle', 'source',
+          'productId', 'productName', 'silhouette', 'size', 'quantity',
+          'notes', 'status', 'createdAt', 'deliveryDate', 'cost',
+          'profitPercent', 'imageAsset', 'referenceImagePath',
+          'referenceImageLabel', 'deliveryAddress'
+        ])
+        && validString(data.customerId, 1, 128)
+        && validString(data.customerName, 1, 120)
+        && validString(data.customerHandle, 0, 254)
+        && data.source in ['app', 'instagram']
+        && (data.productId == null || validString(data.productId, 1, 128))
+        && validString(data.productName, 1, 160)
+        && data.silhouette in ['tee', 'hoodie', 'jacket', 'tote', 'shirt', 'cap']
+        && validString(data.size, 1, 32)
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 100
+        && validString(data.notes, 0, 4000)
+        && data.status in [
+          'pending', 'inProgress', 'qualityCheck', 'delivered', 'cancelled'
+        ]
+        && data.createdAt is timestamp
+        && data.deliveryDate is timestamp
+        && data.deliveryDate >= data.createdAt
+        && data.deliveryDate <= data.createdAt + duration.value(365, 'd')
+        && data.cost is number
+        && data.cost >= 0
+        && data.cost <= 60000000
+        && data.profitPercent is number
+        && data.profitPercent >= 0
+        && data.profitPercent <= 1000
+        && (data.imageAsset == null || validString(data.imageAsset, 0, 1000))
+        && validReferencePath(data.referenceImagePath)
+        && (data.referenceImageLabel == null
+          || validString(data.referenceImageLabel, 1, 255))
+        && (!('deliveryAddress' in data)
+          || data.deliveryAddress == null
+          || isValidDeliveryAddress(data.deliveryAddress));
+    }
+
+    function isBuyerOrder(data, userId) {
+      let productPath = /databases/$(database)/documents/products/$(data.productId);
+      return isValidOrder(data)
+        && data.customerId == userId
+        && data.source == 'app'
+        && data.status == 'pending'
+        && data.productId is string
+        && data.deliveryAddress is map
+        && isValidDeliveryAddress(data.deliveryAddress)
+        && exists(productPath)
+        && get(productPath).data.isActive == true
+        && data.productName == get(productPath).data.name
+        && data.silhouette == get(productPath).data.silhouette
+        && data.imageAsset == get(productPath).data.imageAsset
+        && get(productPath).data.availableSizes.hasAny([data.size])
+        && data.cost == get(productPath).data.basePrice * data.quantity * 0.6
+        && data.profitPercent == 66.67
+        && (data.referenceImagePath == null
+          || data.referenceImagePath.matches(
+            '^(supabase:)?order-references/' + userId + '/[^/]{1,200}$'
+          ))
+        && isRecent(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && uidUnchanged()
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.role == 'buyer'
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if isOwner(userId)
+        && isDocOwner()
+        && uidNotModified()
+        && isValidUser(request.resource.data, userId)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'preferences', 'savedDeliveryAddress'])
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['preferences'])
+          || resource.data.role == 'admin');
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get, list: if resource.data.isActive == true || isAdmin();
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if isAdmin()
+        && isValidProduct(request.resource.data)
+        && (!('createdAt' in resource.data)
+          || !('createdAt' in request.resource.data)
+          || request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidCategory(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if isAuthenticated()
+        && (isAdmin() || resource.data.customerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && (
+          (isAdmin()
+            && isValidOrder(request.resource.data)
+            && request.resource.data.source == 'instagram'
+            && (request.resource.data.referenceImagePath == null
+              || request.resource.data.referenceImagePath.matches(
+                '^(supabase:)?order-references/' + request.auth.uid
+                  + '/[^/]{1,200}$'
+              ))
+            && isRecent(request.resource.data.createdAt))
+          || isBuyerOrder(request.resource.data, request.auth.uid)
+        );
+      allow update: if isAdmin()
+        && isValidOrder(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'deliveryDate', 'cost', 'profitPercent']);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Prepare Flutter and Firebase to work on the Vastra application.">
+    <title>Vastra Documentation | Getting started</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Setup before the first run</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html" aria-current="page">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Getting started</span></div>
+        <p class="eyebrow">First steps</p>
+        <h1>Get the project ready</h1>
+        <p class="lead">Install the tools, open the repository, and confirm the Firebase app configuration before launching Vastra.</p>
+
+        <h2 id="prerequisites">What you need</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tool or access</th><th>Why it is needed</th><th>Project detail</th></tr></thead>
+            <tbody>
+              <tr><td>Flutter SDK</td><td>Build and run the cross-platform UI.</td><td><code>pubspec.yaml</code> requires Dart <code>^3.14.0</code>.</td></tr>
+              <tr><td>Android SDK and emulator or device</td><td>Run the configured mobile target.</td><td>The repository's Firebase app is registered for Android.</td></tr>
+              <tr><td>Modern web browser</td><td>Run or build the responsive web store.</td><td>Firebase web options are in <code>lib/firebase_options.dart</code>.</td></tr>
+              <tr><td>Firebase project access</td><td>Use Auth, Firestore, and Storage.</td><td>The checked-in configuration points to <code>vastra-f50e5</code>.</td></tr>
+              <tr><td>FlutterFire CLI</td><td>Regenerate platform Firebase options when configuration changes.</td><td>Install only when you need to reconfigure Firebase.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="get-the-code">Get the code and packages</h2>
+        <p>Open a terminal at the repository root, then let Flutter resolve the packages listed in <code>pubspec.yaml</code>.</p>
+        <pre><code>git clone &lt;repository-url&gt;
+cd vastra_bysila
+flutter pub get</code></pre>
+        <p>
+          The app package is named <code>vastra_bysila</code>. Flutter assets are declared in the
+          package manifest; local images currently live under <code>assets/images/</code>.
+        </p>
+
+        <h2 id="firebase-configuration">Firebase configuration</h2>
+        <p>
+          At startup, <code>main.dart</code> initializes Firebase with
+          <code>DefaultFirebaseOptions.currentPlatform</code>. FlutterFire settings are
+          in <code>lib/firebase_options.dart</code> and the native plugin file is
+          <code>android/app/google-services.json</code>.
+        </p>
+        <div class="callout warning">
+          <p class="callout-title">Do not point a build at an unapproved project</p>
+          <p>Before changing configuration or deploying rules, verify the Firebase project ID and environment. Client configuration is not a substitute for security rules.</p>
+        </div>
+        <p>The repository README records the current project and setup commands. If regenerating the configuration, use the project's Android package name:</p>
+        <pre><code>flutterfire configure \
+  --project=vastra-f50e5 \
+  --platforms=android,web \
+  --android-package-name=com.vastrabysila.app</code></pre>
+
+        <h2 id="firebase-service">Required Firebase services</h2>
+        <ul>
+          <li>Enable email and password sign-in in Firebase Authentication.</li>
+          <li>Create or select the Cloud Firestore database used by the target project.</li>
+          <li>Enable Cloud Storage and verify that the app's bucket configuration matches.</li>
+          <li>Review <code>firestore.rules</code>, <code>storage.rules</code>, and indexes before deploying.</li>
+        </ul>
+        <p>See <a href="firebase-backend.html">Firebase backend</a> for the data model and permission boundaries.</p>
+
+        <h2 id="admin-bootstrap">Admin account setup</h2>
+        <p>Sign-up always creates a buyer. To grant admin access, a trusted project owner must change the role in the Firebase Console for the user's <code>users/{uid}</code> profile, then have the user sign out and back in. The client does not include an admin role editor.</p>
+
+        <div class="page-footer"><a href="index.html">Previous: Overview</a><a href="run-and-build.html">Next: Run and build</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#prerequisites">Prerequisites</a><a href="#get-the-code">Get the code</a><a href="#firebase-configuration">Firebase configuration</a><a href="#firebase-service">Firebase services</a><a href="#admin-bootstrap">Admin access</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">First run checklist</p><p>Flutter installed, Android target available, packages resolved, and Firebase configuration confirmed.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example</p><pre><code>flutter pub get
+flutter run</code></pre></section>
+        <section class="rail-card"><p class="rail-heading">Important</p><p>Never use an unreviewed Firebase project or deploy rules just to make a local build start.</p></section>
+      </aside>
+    </div>
+  </body>
+</html>

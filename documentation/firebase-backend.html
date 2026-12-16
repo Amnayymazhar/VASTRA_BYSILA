@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How Vastra uses Firebase and selectable Firebase or Supabase image storage.">
+    <title>Vastra Documentation | Firebase and image storage</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Identity, records, images, and access rules</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html" aria-current="page">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Firebase backend</span></div>
+        <p class="eyebrow">Backend services</p>
+        <h1>Firebase and image storage</h1>
+        <p class="lead">Firebase provides the app's account identity and product/order database. Image uploads can use either Firebase Storage or Supabase Storage, selected in Admin Settings.</p>
+
+        <h2 id="service-map">Service map</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Service</th><th>What Vastra stores or does</th><th>Implementation</th></tr></thead>
+            <tbody>
+              <tr><td>Authentication</td><td>Email/password sign-in, sign-up, password reset, and current-user state.</td><td><code>firebase/auth/firebase_auth_repository.dart</code></td></tr>
+              <tr><td>Cloud Firestore</td><td>User profiles, category metadata, products, and order records.</td><td><code>firebase/firestore/</code></td></tr>
+              <tr><td>Cloud Storage</td><td>Default image backend for product images and optional order reference images.</td><td><code>firebase/storage/firebase_storage_repository.dart</code></td></tr>
+              <tr><td>Supabase Storage</td><td>Optional image buckets; Firebase Auth tokens are forwarded for private bucket policies.</td><td><code>firebase/storage/supabase_storage_repository.dart</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Firebase initializes in <code>main.dart</code>. The selected image backend is stored at <code>users/{uid}.preferences.storageProvider</code>. Existing profiles without this preference continue to use Firebase.</p>
+
+        <h2 id="auth-profiles">Authentication and profiles</h2>
+        <p>Firebase Authentication proves who signed in. A corresponding Firestore document at <code>users/{uid}</code> stores the profile fields used by the app: UID, name, email, role, and phone.</p>
+        <ul>
+          <li>New sign-ups become <code>buyer</code> accounts by default.</li>
+          <li>When a signed-in account has no profile document, the auth repository creates a buyer profile.</li>
+          <li>The auth controller observes Firebase auth-state changes and publishes the loaded app user.</li>
+          <li>Users can update their own name and phone. They cannot change their role or email through the app.</li>
+          <li>Admin access is provisioned by a trusted owner outside the client, then becomes active after signing in again.</li>
+        </ul>
+
+        <h2 id="firestore">Firestore collections</h2>
+        <div class="diagram" aria-label="Firestore collections">
+          <span class="diagram-node">users/{uid}</span><span class="diagram-node">categories/{categoryId}</span><span class="diagram-node">products/{productId}</span><span class="diagram-node">orders/{orderId}</span>
+        </div>
+        <p>The document ID becomes the app model's <code>id</code>; it is not duplicated as a field for products or orders. The mapper functions convert stored values into typed Dart models and reject malformed required fields.</p>
+        <p>Admins create public category metadata in <code>categories</code> (name and creation timestamp). Signed-out visitors can query this metadata; category documents contain no account or customer details. The buyer category provider also includes categories from active products so older catalog entries remain discoverable. The buyer home uses each category's newest active product image rather than a saved or bundled category image. Current app saves store an immutable <code>createdAt</code> timestamp so home sections can be ordered consistently; older products without it remain readable and sort after timestamped products.</p>
+        <p>See <a href="data-models.html">Data and models</a> for field names and types.</p>
+
+        <h2 id="rules">Security rules in this repository</h2>
+        <p>The files <code>firestore.rules</code> and <code>storage.rules</code> define intended access boundaries. Broadly:</p>
+        <ul>
+          <li>A user can read their own profile and update only allowed profile fields; clients cannot grant themselves admin.</li>
+          <li>Anyone, including signed-out visitors, can read active products and public category names. Only admins can create categories or manage products; category updates and deletes are not currently allowed.</li>
+          <li>Buyers can read their own orders and create constrained pending app requests tied to an active product. Admins manage the studio order workflow.</li>
+          <li>Product image uploads are admin-only. Reference images are restricted to their owner and admins.</li>
+          <li>Image uploads are limited to supported image MIME types and 10 MB by the Storage rules and client repository.</li>
+        </ul>
+        <div class="callout warning">
+          <p class="callout-title">Rules in source are not proof of deployed security</p>
+          <p>Review and test rules in the Firebase Emulator Suite, confirm the target project, and verify deployment status separately. Do not treat Firebase client configuration as a secret or as an authorization control.</p>
+        </div>
+
+        <h2 id="storage-images">How image paths work</h2>
+        <p>The app stores a Storage object path, not a download URL. Firebase paths have the form <code>product-images/{adminUid}/{fileName}</code> and <code>order-references/{userUid}/{fileName}</code>. Supabase paths use the same bucket prefix with a <code>supabase:</code> marker, for example <code>supabase:product-images/{adminUid}/{fileName}</code>. The marker lets the app read or delete older images from the original backend after a preference change.</p>
+        <p><code>DemoImage</code> recognizes these prefixes and asks the Storage repository for image bytes. Other image strings are treated as bundled Flutter asset paths, such as <code>assets/images/4_565dc26e-eb81-4683-92ed-aadf2d579fe6.png</code>.</p>
+        <pre><code>// Correct for a Firebase Storage product image:
+imageAsset: "product-images/ADMIN_UID/1740000000000.jpg"
+
+// Correct for multiple Firebase Storage gallery images:
+galleryAssets: [
+  "product-images/ADMIN_UID/front.jpg",
+  "product-images/ADMIN_UID/back.jpg"
+]</code></pre>
+        <p>A Storage console download URL is not the expected value for these fields. Supabase uses two buckets: public <code>product-images</code> for catalog photos and private <code>order-references</code> for customer artwork.</p>
+
+        <h2 id="supabase-storage">Enable Supabase Storage</h2>
+        <ol>
+          <li>Create a Supabase project and add a Firebase third-party authentication integration using Firebase project ID <code>vastra-f50e5</code>.</li>
+          <li>Deploy the updated Firestore rules with <code>firebase deploy --only firestore:rules --project=vastra-f50e5</code>. The rules allow an admin to save the provider in their own profile; without this deployment, changing the setting is denied.</li>
+          <li>Run <code>supabase/storage_setup.sql</code> in the Supabase SQL Editor. It creates/configures both buckets and their RLS policies. Product images are public to read; order references are private to their owner and registered admins.</li>
+          <li>Insert each trusted admin's Firebase Auth UID into <code>public.storage_admins</code> using the SQL Editor. Do not let the app write this table.</li>
+          <li>The app has this project's URL and publishable key as defaults. To override them for another environment, use <code>--dart-define=SUPABASE_URL=...</code> and <code>--dart-define=SUPABASE_PUBLISHABLE_KEY=...</code>. A publishable/anon key is intended for client apps; never put the <code>service_role</code> key in the app.</li>
+          <li>Open Admin Settings and select the image backend. Existing Firebase objects remain readable; new uploads use the selected backend.</li>
+        </ol>
+        <p>The SQL limits uploads to supported image MIME types and 10 MB. Keep Supabase's Firebase integration enabled: the Storage policies validate the Firebase token issuer and UID.</p>
+
+        <h2 id="deployment">Configuration and deployment</h2>
+        <p>Current project files target Firebase project <code>vastra-f50e5</code> and Android package <code>com.vastrabysila.app</code>. The root README lists the Firebase CLI deployment command. Confirm the project and review rules and indexes before using any deploy command.</p>
+        <p>No live Firebase data or deployed project state is documented here. This guide describes the checked-in application code and rule files only.</p>
+
+        <div class="page-footer"><a href="state-and-data-flow.html">Previous: State and data flow</a><a href="data-models.html">Next: Data and models</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#service-map">Services</a><a href="#auth-profiles">Accounts</a><a href="#firestore">Firestore</a><a href="#rules">Rules</a><a href="#storage-images">Image paths</a><a href="#supabase-storage">Supabase setup</a><a href="#deployment">Configuration</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Remember</p><p>Save Storage object paths in Firestore. Let the app's authenticated Storage client load the protected image bytes.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example path</p><pre><code>product-images/
+  ADMIN_UID/
+  jacket-front.jpg</code></pre></section>
+        <section class="rail-card"><p class="rail-heading">Before production</p><p>Test every permission boundary against the Emulator Suite and confirm production deployment deliberately.</p></section>
+      </aside>
+    </div>
+  </body>
+</html>

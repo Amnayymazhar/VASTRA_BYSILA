@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How Vastra builds its Flutter interface, visual system, responsive layouts, and motion.">
+    <title>Vastra Documentation | How the UI is built</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Design system and interface patterns</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html" aria-current="page">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>How the UI is built</span></div>
+        <p class="eyebrow">Flutter interface</p>
+        <h1>A calm, consistent interface</h1>
+        <p class="lead">Vastra uses Flutter widgets to assemble screens from reusable building blocks. Shared theme tokens keep those blocks visually related, while responsive helpers adapt layouts to the available space.</p>
+
+        <h2 id="theme">Theme and design tokens</h2>
+        <p><code>AppTheme.light()</code> creates the Material theme. <code>AppTokens</code> adds Vastra-specific colors to Flutter's theme extension so widgets can read them through <code>context.tokens</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>File</th><th>What it centralizes</th></tr></thead>
+            <tbody>
+              <tr><td><code>core/theme/app_colors.dart</code></td><td>Base colors: surfaces, text, borders, accents, ratings, and order states.</td></tr>
+              <tr><td><code>core/theme/app_spacing.dart</code></td><td>Spacing, corner radii, touch target size, and navigation clearance.</td></tr>
+              <tr><td><code>core/theme/app_theme.dart</code></td><td>Typography, Material component themes, and the custom theme extension.</td></tr>
+              <tr><td><code>core/motion/app_motion.dart</code></td><td>Shared durations and curves, with reduced-motion support.</td></tr>
+              <tr><td><code>core/theme/app_responsive.dart</code></td><td>Screen-size and text-scale measurements used by layouts.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="shared-widgets">Reusable widgets</h2>
+        <p>The <code>core/widgets/</code> folder keeps common presentation behavior in one place:</p>
+        <ul>
+          <li><code>AppButton</code> handles primary, secondary, and ghost actions, including loading and disabled states.</li>
+          <li><code>AppTextField</code> provides shared labels, focus styling, errors, and optional password visibility.</li>
+          <li><code>EmptyState</code> shows a consistent message and optional action when content is missing or unavailable.</li>
+          <li><code>SkeletonBox</code> and <code>SkeletonList</code> represent content while data loads.</li>
+          <li><code>StatusChip</code> maps an order status to its label and colors.</li>
+          <li><code>DemoImage</code> loads bundled assets or protected Storage images and falls back to a drawn garment silhouette.</li>
+        </ul>
+
+        <h2 id="responsive-layout">Responsive layout</h2>
+        <p><code>AppResponsive.of(context)</code> reads the current screen size and text scale. It exposes breakpoints such as compact phone, tablet, desktop, short height, and large text. Screens can then change column count, padding, or navigation style without hard-coding one device size.</p>
+        <p><code>ResponsiveCenter</code> caps content width on wide screens while allowing phone layouts to use their available width. Product detail, catalog, and admin pages apply their own constraints where the content needs a special layout.</p>
+        <div class="callout">
+          <p class="callout-title">Accessibility is part of layout</p>
+          <p>Large text can change a row into a stacked layout. Small screens may wrap size chips. Tappable controls use a shared minimum touch target. Reduced-motion preferences shorten or remove decorative animation.</p>
+        </div>
+
+        <h2 id="screen-composition">How a screen is composed</h2>
+        <p>A page usually watches the data it needs, selects theme and responsive values, and returns a widget tree. The tree is made from layout widgets such as <code>Column</code>, <code>Row</code>, <code>Stack</code>, and scroll views, plus reusable controls.</p>
+        <pre><code>class ExamplePage extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(catalogProductsProvider);
+    final tokens = context.tokens;
+
+    return Scaffold(
+      backgroundColor: tokens.background,
+      body: products.when(
+        loading: () =&gt; const SkeletonList(),
+        error: (error, stack) =&gt; ErrorMessage(error: error),
+        data: (items) =&gt; ProductList(items: items),
+      ),
+    );
+  }
+}</code></pre>
+        <p>This is a simplified illustration of the project's pattern, not a literal copy of one screen.</p>
+
+        <h2 id="product-detail">Product detail as an example</h2>
+        <p>The product page combines a scrolling hero gallery, item details, size selection, quantity controls, and an add-to-bag action. A sticky order bar appears after scrolling. Its layout changes on compact screens so the price, quantity, and action can fit together.</p>
+        <p>The file is long because it contains several custom visual components and animations. Section headings within <code>product_detail_page.dart</code> identify the gallery, sheet, selectors, order bar, button animation, and related products.</p>
+
+        <h2 id="motion-accessibility">Motion and accessibility</h2>
+        <p>Shared animations use <code>AppMotion.resolve(context, duration)</code> or check the system's reduced-motion preference. Tooltips and semantics labels give icon-only controls readable names. Text truncation and wrapping protect narrow layouts from overflow.</p>
+
+        <div class="page-footer"><a href="project-structure.html">Previous: Project structure</a><a href="state-and-data-flow.html">Next: State and data flow</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#theme">Theme</a><a href="#shared-widgets">Shared widgets</a><a href="#responsive-layout">Responsive layout</a><a href="#screen-composition">Screen composition</a><a href="#product-detail">Product detail</a><a href="#motion-accessibility">Accessibility</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">A quick mental picture</p><p>Tokens define the visual language. Shared widgets apply it. Feature pages arrange those widgets for a particular task.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example token</p><pre><code>final accent =
+    context.tokens.accent;</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>

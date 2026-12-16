@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Commands for running, checking, and building the Vastra Flutter application.">
+    <title>Vastra Documentation | Run and build</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Local development commands</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html" aria-current="page">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Run and build</span></div>
+        <p class="eyebrow">Development workflow</p>
+        <h1>Run, inspect, and build</h1>
+        <p class="lead">Use Flutter from the repository root. Start with a debug run, check analyzer output, and only then create a release build.</p>
+
+        <h2 id="run">Launch the app</h2>
+        <p>Start an Android emulator or connect a device with USB debugging enabled. Check which devices Flutter sees, then run the app:</p>
+        <pre><code>flutter devices
+flutter run</code></pre>
+        <p>To choose a specific target, pass its device ID:</p>
+        <pre><code>flutter run -d &lt;device-id&gt;</code></pre>
+        <p>The root entry point initializes Flutter bindings and Firebase before mounting <code>VastraApp</code> inside a Riverpod <code>ProviderScope</code>.</p>
+
+        <h2 id="hot-reload">Hot reload and restart</h2>
+        <ul>
+          <li><strong>Hot reload</strong> updates most widget code while keeping the current app state.</li>
+          <li><strong>Hot restart</strong> restarts Dart code and resets in-memory state, such as the cart and favorites.</li>
+          <li><strong>Full restart</strong> may be needed after changing native Android configuration or Firebase plugin setup.</li>
+        </ul>
+        <p>Firebase initialization happens in <code>lib/main.dart</code>; navigation and app theme are assembled in <code>lib/app.dart</code>.</p>
+
+        <h2 id="checks">Run static checks</h2>
+        <pre><code>flutter analyze</code></pre>
+        <p>Analyzer findings are useful for catching type errors, unused imports, and lint violations. Fix diagnostics before relying on a successful build.</p>
+
+        <h2 id="tests">Run tests</h2>
+        <p>Run a single focused file while iterating, or all tests when preparing a change:</p>
+        <pre><code>flutter test test/cart_controller_test.dart
+flutter test</code></pre>
+        <p>Widget tests use repository overrides in <code>test/support/test_providers.dart</code>; they do not require live Firestore data for those flows. They are not a substitute for testing Firebase security rules in the Emulator Suite.</p>
+
+        <h2 id="android-release">Build an Android APK</h2>
+        <pre><code>flutter build apk --release</code></pre>
+        <p>For a store-ready Android App Bundle:</p>
+        <pre><code>flutter build appbundle --release</code></pre>
+        <div class="callout warning">
+          <p class="callout-title">Release builds need release preparation</p>
+          <p>Configure signing, confirm Firebase production settings, review privacy and support details, and test the exact release build on a device. A command completing successfully does not establish production readiness.</p>
+        </div>
+
+        <h2 id="supported-platform">Platform note</h2>
+        <p>Firebase is configured for Android and web. The buyer store is available to signed-out web visitors; order requests require an account. Build the web target with <code>flutter build web</code> and validate Firebase Authentication, Firestore, Storage, and image uploads in the deployed hosting environment. iOS and desktop targets still need platform-specific release validation.</p>
+
+        <div class="page-footer"><a href="getting-started.html">Previous: Getting started</a><a href="project-structure.html">Next: Project structure</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#run">Launch</a><a href="#hot-reload">Reload behavior</a><a href="#checks">Static checks</a><a href="#tests">Tests</a><a href="#android-release">Android builds</a><a href="#supported-platform">Platforms</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Command sequence</p><p><code>flutter pub get</code>, then <code>flutter devices</code>, then <code>flutter run</code>.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example target</p><pre><code>flutter run -d
+  &lt;device-id&gt;</code></pre></section>
+        <section class="rail-card"><p class="rail-heading">This repository</p><p>Use a real emulator or device for Firebase-backed workflows. Widget fixtures cover only the data supplied by their test overrides.</p></section>
+      </aside>
+    </div>
+  </body>
+</html>

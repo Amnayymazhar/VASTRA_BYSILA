@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Known limitations and work required before releasing Vastra publicly.">
+    <title>Vastra Documentation | Release readiness</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">V</span><span>Vastra documentation</span></a>
+      <span class="topbar-meta">Known boundaries and release checklist</span>
+    </header>
+    <div class="docs-shell">
+      <aside class="sidebar" aria-label="Documentation topics">
+        <p class="sidebar-heading">Topics</p>
+        <nav class="topic-nav">
+          <a href="index.html">Overview</a><a href="getting-started.html">Getting started</a>
+          <a href="run-and-build.html">Run and build</a><a href="project-structure.html">Project structure</a>
+          <a href="ui-design.html">How the UI is built</a><a href="state-and-data-flow.html">State and data flow</a>
+          <a href="firebase-backend.html">Firebase backend</a><a href="data-models.html">Data and models</a>
+          <a href="buyer-experience.html">Buyer experience</a><a href="admin-experience.html">Admin experience</a>
+          <a href="navigation.html">Navigation</a><a href="testing.html">Testing and checks</a>
+          <a href="release-readiness.html" aria-current="page">Release readiness</a><a href="troubleshooting.html">Troubleshooting</a>
+        </nav>
+      </aside>
+      <main class="article">
+        <div class="breadcrumbs"><a href="index.html">Documentation</a><span>/</span><span>Release readiness</span></div>
+        <p class="eyebrow">Operations</p>
+        <h1>Know what is ready and what is not</h1>
+        <p class="lead">This page separates the current implementation from the work needed to operate it safely at public scale. A working debug build does not by itself mean the product is release-ready.</p>
+
+        <h2 id="current-scope">Current product scope</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Area</th><th>Current behavior</th><th>Boundary</th></tr></thead>
+            <tbody>
+              <tr><td>Orders</td><td>Requests are stored and given a status.</td><td>No in-app payment, sale confirmation, or trusted fulfilment service.</td></tr>
+              <tr><td>Prices</td><td>App and admin screens calculate estimates from product price, cost, and markup.</td><td>Not an accounting ledger or a final customer quote.</td></tr>
+              <tr><td>Bag and favorites</td><td>Held in the current app session.</td><td>Cleared after sign-out or app restart; not synchronized per account.</td></tr>
+              <tr><td>Catalog and orders</td><td>Loaded from Firestore collections.</td><td>Current reads are unpaginated; consider query limits and cursors as data grows.</td></tr>
+              <tr><td>Analytics</td><td>Dashboard values derive from order documents.</td><td>Not independently reconciled against payments or accounting records.</td></tr>
+              <tr><td>Platforms</td><td>Firebase configuration is present for Android and web.</td><td>Validate browser authentication, data access, uploads, responsive layouts, and deployment before release.</td></tr>
+              <tr><td>Images</td><td>Product and reference images use Firebase Storage paths by default; Supabase Storage is optional.</td><td>No retention policy or scheduled cleanup for orphaned files is implemented.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="release-checklist">Before a public release</h2>
+        <ol class="steps">
+          <li><strong>Run the full quality checks.</strong> Fix analyzer errors, run tests, build the release artifact, and test that exact artifact on supported Android devices.</li>
+          <li><strong>Test security rules.</strong> Use the Firebase Emulator Suite for buyer, admin, unauthenticated, and cross-account scenarios, including invalid data and Storage object paths.</li>
+          <li><strong>Review the production Firebase project.</strong> Verify project ID, Authentication providers, database, Storage bucket, indexes, and deployed rules before any deployment.</li>
+          <li><strong>Approve privacy and support information.</strong> Replace the in-app summary with the studio's approved privacy notice and publish support and data-deletion contacts.</li>
+          <li><strong>Decide data lifecycle policies.</strong> Define account deletion, order retention, reference-image retention, and cleanup when an upload is no longer attached to an order.</li>
+          <li><strong>Set the product promise.</strong> Make it clear that order submission is a request and document how the studio confirms final price, timing, and payment.</li>
+          <li><strong>Prepare Android distribution.</strong> Configure signing, application versioning, store listing, and a rollback/release process.</li>
+        </ol>
+
+        <h2 id="rules-deploy">Rules and deployment</h2>
+        <p>The repository README provides a Firebase deployment command for Authentication configuration, Firestore rules and indexes, and Storage rules. Review the exact command and selected Firebase project before running it. Do not deploy rules solely because a client request was denied; first understand the intended policy and test the change.</p>
+        <pre><code>firebase deploy \
+  --only auth,firestore:rules,firestore:indexes,storage \
+  --project=vastra-f50e5</code></pre>
+        <div class="callout warning">
+          <p class="callout-title">Deployment is an environment change</p>
+          <p>This guide does not deploy Firebase resources or inspect live project state. Confirm authorization, project selection, rules review, and emulator results before using a deploy command.</p>
+        </div>
+
+        <h2 id="platform">Platform support</h2>
+        <p>Android and web are configured in the Firebase options. The web buyer store is available without signing in; order requests require an account. Build with <code>flutter build web</code> and validate browser authentication, Firestore, Storage uploads, and responsive layouts before release. Platform folders alone do not establish release readiness.</p>
+
+        <h2 id="risk-model">Where authorization lives</h2>
+        <p>The router redirects users away from screens outside their role. This is a user-experience measure. Firestore and Storage rules must independently enforce read and write permissions because client code can be modified or bypassed.</p>
+
+        <div class="page-footer"><a href="testing.html">Previous: Testing and checks</a><a href="troubleshooting.html">Next: Troubleshooting</a></div>
+      </main>
+      <aside class="right-rail" aria-label="Page notes">
+        <section class="rail-card"><p class="rail-heading">On this page</p><nav class="rail-links"><a href="#current-scope">Current scope</a><a href="#release-checklist">Checklist</a><a href="#rules-deploy">Rules and deployment</a><a href="#platform">Platforms</a><a href="#risk-model">Authorization</a></nav></section>
+        <section class="rail-card"><p class="rail-heading">Release principle</p><p>Confirm the deployed environment and its rules; do not infer them from local source files.</p></section>
+        <section class="rail-card"><p class="rail-heading">Product principle</p><p>Do not describe a submitted request as a paid or confirmed order.</p></section>
+        <section class="rail-card"><p class="rail-heading">Example gate</p><pre><code>Emulator rules
+  → reviewed config
+  → approved deploy</code></pre></section>
+      </aside>
+    </div>
+  </body>
+</html>
